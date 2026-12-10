@@ -1,0 +1,18 @@
+#landing{position:fixed;inset:0;overflow:auto;z-index:12;background:#f5fafb;color:#18383f}
+#landing[hidden],#pager[hidden]{display:none}
+#landing:not([hidden])~header,#landing:not([hidden])~nav,#landing:not([hidden])~main,#landing:not([hidden])~footer{visibility:hidden}
+.landing-content{max-width:1100px;margin:auto;padding:0 clamp(18px,5vw,66px) 60px}
+.mast{display:flex;align-items:center;justify-content:space-between;padding:26px 0;border-bottom:1px solid #d5e4e7}
+.mast span,.library p{color:#47676e}
+.hero{display:grid;grid-template-columns:1.25fr 1fr;align-items:center;gap:32px;padding:clamp(32px,6vw,72px) 0}
+.hero h1{font:750 clamp(42px,6.5vw,82px)/1.02 "Segoe UI",sans-serif;letter-spacing:-.055em;margin:0}
+.hero p{font-size:18px;line-height:1.5;max-width:43ch}
+.hero button{padding:13px 23px}
+.diagram{position:relative;justify-self:center;width:min(100%,290px);aspect-ratio:1.25;background-color:#d9f1f2;background-image:radial-gradient(#97c2c8 1px,transparent 1px);background-size:14px 14px;border-radius:30px;transform:rotate(2deg)}
+.triangle{position:absolute;inset:16% 23% 30%;background:#256b75;clip-path:polygon(0 0,100% 100%,0 100%)}.triangle:after{content:"";position:absolute;inset:7px 8px 3px 3px;clip-path:inherit;background:#ffe6a0}
+.diagram span,.diagram strong{position:absolute;font:italic 23px Georgia}.leg-a{left:15%;top:38%}.leg-b{left:46%;top:69%}.leg-c{left:56%;top:35%}.diagram strong{bottom:4%;right:10%;font-size:21px}
+.library{border-top:1px solid #d5e4e7;padding-top:20px}.library h2{margin:0}.library p{margin:5px 0 18px}
+#lessons{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:12px}
+#lessons button{text-align:left;overflow-wrap:anywhere;padding:18px;background:white;border-left:4px solid #38adc4}
+#pager{display:flex;align-items:center;gap:3px;flex:none}#pager select{max-width:110px;padding:2px}#pager button{white-space:nowrap}
+@media(max-width:620px){.hero{grid-template-columns:1fr}.diagram{display:none}.mast{padding:16px 0}footer{height:auto;min-height:36px;flex-wrap:wrap}#msg{width:100%}}
