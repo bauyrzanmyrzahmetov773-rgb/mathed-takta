@@ -19,16 +19,17 @@ function records(){return db.transaction('boards').objectStore('boards')}
 const backupKey='mathed-boards-v1';
 function fallbackList(){return JSON.parse(localStorage.getItem(backupKey)||'[]')}
 async function readBoard(id){return db?dbRequest(records().get(id)):fallbackList().find(r=>r.id===id)}
-function saveNow(){
+function saveNow(retiredBooks=[]){
   clearTimeout(saveTimer);if(!ready||!currentId)return Promise.resolve();
-  const saved=items.map(({fn,img,...rest})=>rest);
-  const record={id:currentId,name:boardName,items:saved,origin,scale};
+  snapshotPage();
+  const record={id:currentId,name:boardName,pages:lessonPages,pageIndex,updated:Date.now()};
   if(!db){
     try{const list=fallbackList().filter(r=>r.id!==currentId);list.push(record);localStorage.setItem(backupKey,JSON.stringify(list));return Promise.resolve()}
     catch(e){return Promise.reject(e)}
   }
-  const tx=db.transaction('boards','readwrite');
+  const tx=db.transaction(retiredBooks.length?['boards','books']:['boards'],'readwrite');
   tx.objectStore('boards').put(record);
+  for(const id of retiredBooks)tx.objectStore('books').delete(id);
   return new Promise((ok,no)=>{tx.oncomplete=ok;tx.onerror=()=>no(tx.error);tx.onabort=()=>no(tx.error)});
 }
 function queueSave(){clearTimeout(saveTimer);saveTimer=setTimeout(()=>saveNow().catch(()=>status('Сақтау мүмкін болмады. Сабақты суретке сақтаңыз.')),120)}
@@ -38,12 +39,10 @@ async function switchBoard(record){
   if(!record)return;
   await saveNow();ready=false;document.body.inert=true;
   try{
-    const restored=await Promise.all(record.items.map(async o=>{
-      if(o.type==='graph')return {...o,fn:formula(o.expr)};
-      if(o.type==='img'){const img=new Image();img.src=o.src;await img.decode();return {...o,img}}
-      return o;
-    }));
-    currentId=record.id;boardName=record.name;items=restored;origin=record.origin||{x:0,y:0};scale=record.scale||1;
+    const pages=record.pages?.length?record.pages:[{items:record.items||[],origin:record.origin,scale:record.scale}];
+    const index=Math.min(record.pageIndex||0,pages.length-1);
+    await displayPage(pages[index]);
+    lessonPages=pages;pageIndex=index;currentId=record.id;boardName=record.name;updatePager();
     history=[];draft=null;gesture=null;selection=null;revision++;sceneKey='';
     const select=$('boards');if(!Array.from(select.options).some(o=>o.value===currentId))select.add(new Option(boardName,currentId));
     select.value=currentId;localStorage.setItem('mathed-last-board',currentId);
@@ -53,9 +52,10 @@ async function switchBoard(record){
 }
 function fresh(name){return {id:crypto.randomUUID(),name,items:[]}}
 async function start(){
-  try{const request=indexedDB.open('mathed-studio',1);request.onupgradeneeded=()=>request.result.createObjectStore('boards',{keyPath:'id'});db=await dbRequest(request).catch(()=>null);
+  try{const request=indexedDB.open('mathed-studio',2);request.onupgradeneeded=()=>{for(const name of ['boards','books'])if(!request.result.objectStoreNames.contains(name))request.result.createObjectStore(name,{keyPath:'id'})};db=await dbRequest(request).catch(()=>null);
     const list=db?await dbRequest(records().getAll()):fallbackList();list.forEach(o=>$('boards').add(new Option(o.name,o.id)));
-    await switchBoard(list.find(o=>o.id===localStorage.getItem('mathed-last-board'))||list[0]||fresh('Менің тақтам'));
+    if(location.hash==='#board')await switchBoard(list.find(o=>o.id===localStorage.getItem('mathed-last-board'))||list[0]||fresh('Менің тақтам'));
+    else ready=true;
   }catch{ready=true;status('Тақтаны автоматты сақтау қолжетімсіз.')}
 }
 $('boards').onchange=async()=>{const id=$('boards').value;try{await switchBoard(await readBoard(id))}catch{status('Тақтаны ашу мүмкін болмады.')}};
@@ -138,4 +138,4 @@ function assistantPanel(tab='ask'){
     }catch(e){result.textContent=e.message}finally{send.disabled=false}
   };
 }
-$('assistant').onclick=()=>assistantPanel();refreshCursor();start();
+$('assistant').onclick=()=>assistantPanel();refreshCursor();
